@@ -15,11 +15,13 @@ NestJS + PostgreSQL(Prisma). 로컬에서는 DB만 Docker Compose로 띄운다.
 | DB 실행 | `pnpm db:up` |
 | 마이그레이션 | `pnpm db:migrate` |
 | 개발 서버 | `pnpm start:dev` |
-| 전체 검증 | `pnpm verify` |
+| 전체 검증 (DB 불필요) | `pnpm verify` |
+| 실행 확인 (DB 필요) | `pnpm smoke` |
 
 ## 규칙
 
 - 작업을 끝냈다고 말하기 전에 `pnpm verify`를 실행하고 통과를 확인한다. 실패하면 고친 뒤 다시 실행한다.
+- 의존성, 모듈 구성, 환경 변수, DB 스키마를 바꿨으면 `pnpm smoke`도 실행한다. 테스트가 통과해도 실제 서버가 뜨지 않을 수 있다.
 - 테스트를 통과시키려고 테스트를 지우거나 약하게 바꾸지 않는다.
 - 시크릿(`.env`, 토큰)을 커밋하거나 로그에 출력하지 않는다. 새 환경 변수는 `.env.example`에 키만 추가한다.
 - DB 스키마는 `prisma/schema.prisma`를 고치고 `prisma migrate dev`로 마이그레이션 파일을 만든다. 이미 커밋된 마이그레이션은 수정하지 않는다.

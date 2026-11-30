@@ -8,7 +8,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bugbot}
       POSTGRES_DB: ${POSTGRES_DB:-bugbot}
     ports:
-      - '5432:5432'
+      # 로컬에 설치된 PostgreSQL(5432)과 겹치지 않도록 호스트 포트는 5433을 기본값으로 쓴다.
+      - '${POSTGRES_PORT:-5433}:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
