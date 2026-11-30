@@ -1,0 +1,29 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 슬랙으로 들어온 버그 제보 한 건.
+// 슬랙은 이벤트를 재전송할 수 있으므로 (채널, 메시지 ts) 조합으로 중복 저장을 막는다.
+model Report {
+  id             BigInt       @id @default(autoincrement())
+  slackChannelId String       @map("slack_channel_id")
+  slackMessageTs String       @map("slack_message_ts")
+  slackUserId    String       @map("slack_user_id")
+  text           String
+  status         ReportStatus @default(RECEIVED)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
+
+  @@unique([slackChannelId, slackMessageTs])
+  @@map("reports")
+}
+
+enum ReportStatus {
+  RECEIVED
+  @@map("report_status")
+}

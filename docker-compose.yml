@@ -1,0 +1,22 @@
+# 로컬 개발용: DB만 컨테이너로 띄우고 서버는 `pnpm start:dev` 로 실행한다.
+# api / worker 서비스는 배포 단계에서 추가한다.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-bugbot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bugbot}
+      POSTGRES_DB: ${POSTGRES_DB:-bugbot}
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-bugbot} -d ${POSTGRES_DB:-bugbot}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
