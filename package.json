@@ -19,7 +19,9 @@
     "db:up": "docker compose up -d postgres",
     "db:migrate": "prisma migrate dev",
     "postinstall": "prisma generate",
-    "smoke": "./scripts/smoke.sh"
+    "smoke": "./scripts/smoke.sh",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "check:secrets": "./scripts/check-secrets.sh"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
@@ -27,6 +29,7 @@
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-express": "^11.0.1",
     "@prisma/client": "6",
+    "@slack/bolt": "^4",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
   },

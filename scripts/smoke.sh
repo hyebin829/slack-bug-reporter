@@ -11,6 +11,10 @@ LOG="$(mktemp)"
 
 pnpm build >/dev/null
 
+# DB 통합 테스트 (중복 저장 방지 등)
+pnpm exec jest --config ./test/jest-int.json
+
+# 실제 서버 실행. 슬랙 토큰이 있으면 슬랙에도 연결한다.
 PORT="$PORT" node dist/main >"$LOG" 2>&1 &
 PID=$!
 trap 'kill "$PID" 2>/dev/null || true; rm -f "$LOG"' EXIT

@@ -1,0 +1,23 @@
+# 슬랙 앱 설정. api.slack.com/apps → Create new app → Paste a manifest 에 붙여 넣는다.
+# 권한이나 이벤트를 바꿀 때는 이 파일을 먼저 고치고, 앱 설정의 App Manifest 화면에 반영한다.
+display_information:
+  name: Bug Reporter
+  description: Turns bug reports into GitHub issues
+features:
+  bot_user:
+    display_name: bug-reporter
+    always_online: true
+oauth_config:
+  scopes:
+    bot:
+      - channels:history # 봇이 초대된 공개 채널의 메시지 읽기
+      - chat:write # 스레드에 답장 쓰기
+settings:
+  event_subscriptions:
+    bot_events:
+      - message.channels # 공개 채널에 메시지가 올라오면 이벤트 받기
+  interactivity:
+    is_enabled: false
+  org_deploy_enabled: false
+  socket_mode_enabled: true
+  token_rotation_enabled: false

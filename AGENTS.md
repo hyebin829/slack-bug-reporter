@@ -24,6 +24,9 @@ NestJS + PostgreSQL(Prisma). 로컬에서는 DB만 Docker Compose로 띄운다.
 - 의존성, 모듈 구성, 환경 변수, DB 스키마를 바꿨으면 `pnpm smoke`도 실행한다. 테스트가 통과해도 실제 서버가 뜨지 않을 수 있다.
 - 테스트를 통과시키려고 테스트를 지우거나 약하게 바꾸지 않는다.
 - 시크릿(`.env`, 토큰)을 커밋하거나 로그에 출력하지 않는다. 새 환경 변수는 `.env.example`에 키만 추가한다.
+  - `.env`는 `.gitignore`, pre-commit 훅(`.githooks/pre-commit`), `verify`의 시크릿 검사 세 곳에서 막는다. 이 장치를 끄거나 우회(`--no-verify`, `git add -f .env`)하지 않는다.
+  - `.env` 내용을 출력하는 명령(`cat .env` 등)을 실행하지 않는다.
+- 사용자가 보낸 제보 본문을 로그에 남기지 않는다.
 - DB 스키마는 `prisma/schema.prisma`를 고치고 `prisma migrate dev`로 마이그레이션 파일을 만든다. 이미 커밋된 마이그레이션은 수정하지 않는다.
 - 외부 서비스(Slack, GitHub, LLM) 호출은 인터페이스 뒤에 두고, 테스트에서는 가짜 구현을 쓴다. 테스트가 실제 API를 부르지 않는다.
 - 설계 결정을 바꾸면 `docs/adr/`에 기록을 추가한다.
