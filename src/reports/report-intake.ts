@@ -21,7 +21,6 @@ export interface NewReport {
 export function toNewReport(message: IncomingSlackMessage): NewReport | null {
   // 수정·삭제·입장 알림·봇 메시지 등은 subtype이 붙는다.
   if (message.subtype !== undefined) return null;
-  if (message.bot_id) return null;
   // 스레드 안의 답글은 새 제보가 아니다. (스레드 원글은 thread_ts === ts)
   if (message.thread_ts && message.thread_ts !== message.ts) return null;
   if (!message.user) return null;
