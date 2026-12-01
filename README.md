@@ -1,5 +1,7 @@
 # slack-bug-reporter
 
+[![CI](https://github.com/hyebin829/slack-bug-reporter/actions/workflows/ci.yml/badge.svg)](https://github.com/hyebin829/slack-bug-reporter/actions/workflows/ci.yml)
+
 슬랙 채널에 올라온 버그 제보를 LLM으로 정리해 GitHub 이슈로 만드는 봇.
 
 > 개발 중입니다. 진행 상황은 아래 로드맵을 참고하세요.

@@ -1,0 +1,74 @@
+# CI: main 에 push 하거나 PR 을 올릴 때마다 검증한다.
+# GitHub 이 깨끗한 Ubuntu 가상 머신을 빌려 주고, 아래 steps 를 순서대로 실행한 뒤 버린다.
+name: CI
+
+# 언제 실행할지
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 이 워크플로가 레포에 대해 가질 권한. 코드를 읽기만 한다.
+permissions:
+  contents: read
+
+# 같은 브랜치에 새 push 가 오면 이전 실행은 취소한다. (시간 절약)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # 테스트용 PostgreSQL 을 옆에 띄운다. 실행이 끝나면 같이 사라진다.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: bugbot
+          POSTGRES_PASSWORD: bugbot
+          POSTGRES_DB: bugbot
+        ports:
+          - 5432:5432
+        # DB 가 접속을 받을 준비가 될 때까지 기다린다.
+        options: >-
+          --health-cmd "pg_isready -U bugbot -d bugbot"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    # 모든 step 에 들어가는 환경 변수. CI 에는 .env 가 없으므로 여기서 준다.
+    # 테스트 전용 DB 라 비밀번호가 공개돼도 상관없다. 슬랙 토큰은 넣지 않는다.
+    env:
+      DATABASE_URL: postgresql://bugbot:bugbot@localhost:5432/bugbot?schema=public
+
+    steps:
+      # 레포 코드 받기
+      - uses: actions/checkout@v5
+
+      # package.json 의 packageManager(pnpm@9.15.1) 버전으로 pnpm 설치
+      - uses: pnpm/action-setup@v4
+
+      # Node 설치 + pnpm 의존성 캐시 (두 번째 실행부터 설치가 빨라진다)
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: pnpm
+
+      # lock 파일과 정확히 같은 버전으로 설치. lock 파일이 package.json 과 어긋나면 실패한다.
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # 시크릿 검사, 포맷, lint, 타입, 단위·e2e 테스트
+      - name: Verify
+        run: pnpm verify
+
+      # 빈 DB 에 마이그레이션을 처음부터 적용
+      - name: Migrate
+        run: pnpm exec prisma migrate deploy
+
+      # DB 통합 테스트 + 빌드한 서버를 띄워 /health 확인
+      - name: Smoke
+        run: pnpm smoke
