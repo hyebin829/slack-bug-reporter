@@ -8,6 +8,7 @@ import { ReportsService } from './reports.service';
     ReportsService,
     { provide: ReportsRepository, useClass: PrismaReportsRepository },
   ],
-  exports: [ReportsService],
+  // 워커가 답장할 위치를 찾을 때 ReportsRepository를 쓴다.
+  exports: [ReportsService, ReportsRepository],
 })
 export class ReportsModule {}

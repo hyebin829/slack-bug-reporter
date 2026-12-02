@@ -16,7 +16,7 @@ describe('PrismaReportsRepository (integration)', () => {
     await prisma.$disconnect();
   });
 
-  it('stores a message once even if it arrives twice', async () => {
+  it('stores a message once even if it arrives twice, with one ack job', async () => {
     const report = {
       slackChannelId: channel,
       slackMessageTs: '1700000000.000100',
@@ -32,5 +32,12 @@ describe('PrismaReportsRepository (integration)', () => {
     await expect(
       prisma.report.count({ where: { slackChannelId: channel } }),
     ).resolves.toBe(1);
+    // 제보 저장과 같은 트랜잭션에서 접수 답장 작업이 하나만 생긴다.
+    await expect(
+      prisma.job.findMany({
+        where: { reportId: first.id },
+        select: { type: true, status: true },
+      }),
+    ).resolves.toEqual([{ type: 'SEND_ACK', status: 'PENDING' }]);
   });
 });

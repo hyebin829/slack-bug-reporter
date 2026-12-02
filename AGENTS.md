@@ -6,6 +6,8 @@ AI 코딩 도구가 이 레포에서 작업할 때 따르는 규칙.
 
 슬랙 채널의 버그 제보를 받아 LLM으로 정리하고 GitHub 이슈로 만드는 봇.
 NestJS + PostgreSQL(Prisma). 로컬에서는 DB만 Docker Compose로 띄운다.
+API 서버(`src/main.ts`)는 제보를 저장하고 작업을 큐(`jobs` 테이블)에 넣기만 한다.
+슬랙 답장 같은 외부 호출은 워커(`src/worker.ts`)가 큐에서 꺼내 처리한다.
 
 ## 명령
 
@@ -15,6 +17,7 @@ NestJS + PostgreSQL(Prisma). 로컬에서는 DB만 Docker Compose로 띄운다.
 | DB 실행 | `pnpm db:up` |
 | 마이그레이션 | `pnpm db:migrate` |
 | 개발 서버 | `pnpm start:dev` |
+| 워커 | `pnpm start:worker:dev` |
 | 전체 검증 (DB 불필요) | `pnpm verify` |
 | 실행 확인 (DB 필요) | `pnpm smoke` |
 
@@ -29,5 +32,6 @@ NestJS + PostgreSQL(Prisma). 로컬에서는 DB만 Docker Compose로 띄운다.
 - 사용자가 보낸 제보 본문을 로그에 남기지 않는다.
 - DB 스키마는 `prisma/schema.prisma`를 고치고 `prisma migrate dev`로 마이그레이션 파일을 만든다. 이미 커밋된 마이그레이션은 수정하지 않는다.
 - 외부 서비스(Slack, GitHub, LLM) 호출은 인터페이스 뒤에 두고, 테스트에서는 가짜 구현을 쓴다. 테스트가 실제 API를 부르지 않는다.
+- 외부 호출은 API 서버의 메시지 처리 안에서 하지 않고, 작업 종류(`JobType`)를 추가해 워커에서 처리한다. 작업은 재시도될 수 있으므로 두 번 실행돼도 문제없게 만든다.
 - 설계 결정을 바꾸면 `docs/adr/`에 기록을 추가한다.
 - 요청받지 않은 리팩터링이나 의존성 추가를 하지 않는다. 필요하면 먼저 제안한다.

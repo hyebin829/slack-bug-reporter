@@ -8,3 +8,4 @@
 | 번호 | 제목 | 상태 |
 |---|---|---|
 | [0001](0001-use-prisma.md) | DB 접근에 Prisma를 쓴다 | 채택 |
+| [0002](0002-postgres-job-queue.md) | 작업 큐를 PostgreSQL 테이블로 만든다 | 채택 |

@@ -18,9 +18,21 @@
 
 - [x] 0단계: 프로젝트 세팅, 하네스
 - [x] 1단계: 슬랙 메시지 → DB 저장 → 답장
-- [ ] 2단계: 작업 큐와 워커
+- [x] 2단계: 작업 큐와 워커 ([ADR 0002](docs/adr/0002-postgres-job-queue.md))
 - [ ] 3단계: LLM 이슈 초안, 평가 세트
 - [ ] 4단계: GitHub 이슈 생성, 상태 알림, 배포
+
+## 구조
+
+```
+슬랙 ──메시지──▶ API 서버 (src/main.ts)
+                  │  한 트랜잭션: reports 저장 + jobs 등록
+                  ▼
+               PostgreSQL ◀──FOR UPDATE SKIP LOCKED── 워커 (src/worker.ts)
+                                                      │ 실패하면 재시도
+                                                      ▼
+                                                    슬랙 스레드 답장
+```
 
 ## 기술 스택
 
@@ -33,7 +45,8 @@ pnpm install
 cp .env.example .env
 pnpm db:up          # PostgreSQL 컨테이너
 pnpm db:migrate     # 스키마 반영
-pnpm start:dev
+pnpm start:dev          # API 서버 (슬랙 메시지 수신)
+pnpm start:worker:dev   # 워커 (다른 터미널에서)
 curl localhost:3000/health
 ```
 
