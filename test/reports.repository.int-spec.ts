@@ -1,7 +1,7 @@
 import { PrismaService } from '../src/prisma/prisma.service';
 import { PrismaReportsRepository } from '../src/reports/prisma-reports.repository';
 
-// 실제 DB에 붙는 통합 테스트. `pnpm smoke` 에서 실행된다. (DB 필요)
+// 실제 DB에 붙는 통합 테스트. `pnpm smoke`가 테스트 전용 스키마(test)에서 실행한다.
 describe('PrismaReportsRepository (integration)', () => {
   const prisma = new PrismaService();
   const repository = new PrismaReportsRepository(prisma);

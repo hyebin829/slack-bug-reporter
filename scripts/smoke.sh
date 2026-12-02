@@ -1,10 +1,34 @@
 #!/usr/bin/env bash
 # 빌드한 API 서버와 워커를 실제 DB에 붙여 띄워 본다.
 # 단위 테스트가 잡지 못하는 문제(모듈 로딩, DB 연결, 환경 변수)를 잡기 위한 것.
-# 필요 조건: `pnpm db:up` 으로 DB가 떠 있고 `.env` 가 있어야 한다.
+# 필요 조건: `pnpm db:up` 으로 DB가 떠 있고 `.env` 가 있어야 한다. (CI는 환경 변수로 준다)
+#
+# 개발용 데이터와 섞이지 않도록 같은 DB 안의 테스트 전용 스키마(test)에서 실행한다.
+# 로컬에서 개발용 서버·워커를 켜 둔 채로 실행해도 서로 영향이 없다.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+
+if [ -z "${DATABASE_URL:-}" ] && [ -f .env ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . ./.env
+  set +a
+fi
+: "${DATABASE_URL:?DATABASE_URL is not set}"
+
+# 접속 주소의 schema 값만 test로 바꾼다. (주소는 출력하지 않는다)
+DATABASE_URL="$(node -e '
+  const url = new URL(process.env.DATABASE_URL);
+  url.searchParams.set("schema", "test");
+  process.stdout.write(url.toString());
+')"
+export DATABASE_URL
+# 통합 테스트는 테이블을 비우므로, 대상이 test 스키마인지 한 번 더 확인한다.
+case "$DATABASE_URL" in
+  *schema=test*) ;;
+  *) echo "refusing to run on a non-test schema" >&2; exit 1 ;;
+esac
 
 PORT="${PORT:-3999}"
 SERVER_LOG="$(mktemp)"
@@ -21,7 +45,11 @@ fail() {
 
 pnpm build >/dev/null
 
-# DB 통합 테스트 (중복 저장 방지, 작업 큐 쿼리). 같은 DB를 쓰므로 순서대로 실행한다.
+# test 스키마에 아직 적용되지 않은 마이그레이션을 적용한다. (데이터는 지우지 않음)
+# 빈 DB에 처음부터 적용하는 검증은 CI가 매번 새 DB로 한다.
+pnpm exec prisma migrate deploy >/dev/null
+
+# DB 통합 테스트 (중복 저장 방지, 작업 큐 쿼리). 같은 테이블을 쓰므로 순서대로 실행한다.
 pnpm exec jest --config ./test/jest-int.json --runInBand
 
 # 1) API 서버: /health 응답 확인. 슬랙 토큰이 있으면 슬랙에도 연결한다.

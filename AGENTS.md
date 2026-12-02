@@ -19,13 +19,14 @@ API 서버(`src/main.ts`)는 제보를 저장하고 작업을 큐(`jobs` 테이�
 | 개발 서버 | `pnpm start:dev` |
 | 워커 | `pnpm start:worker:dev` |
 | 전체 검증 (DB 불필요) | `pnpm verify` |
-| 실행 확인 (DB 필요) | `pnpm smoke` |
+| 실행 확인 (DB 필요, 테스트 전용 `test` 스키마 사용) | `pnpm smoke` |
 
 ## 규칙
 
 - 작업을 끝냈다고 말하기 전에 `pnpm verify`를 실행하고 통과를 확인한다. 실패하면 고친 뒤 다시 실행한다.
 - 의존성, 모듈 구성, 환경 변수, DB 스키마를 바꿨으면 `pnpm smoke`도 실행한다. 테스트가 통과해도 실제 서버가 뜨지 않을 수 있다.
 - 테스트를 통과시키려고 테스트를 지우거나 약하게 바꾸지 않는다.
+- DB 통합 테스트(`test/*.int-spec.ts`)는 `test` 스키마에서만 돌고, 테스트마다 테이블을 비운다. 개발용 `public` 스키마로 실행하지 않는다.
 - 시크릿(`.env`, 토큰)을 커밋하거나 로그에 출력하지 않는다. 새 환경 변수는 `.env.example`에 키만 추가한다.
   - `.env`는 `.gitignore`, pre-commit 훅(`.githooks/pre-commit`), `verify`의 시크릿 검사 세 곳에서 막는다. 이 장치를 끄거나 우회(`--no-verify`, `git add -f .env`)하지 않는다.
   - `.env` 내용을 출력하는 명령(`cat .env` 등)을 실행하지 않는다.

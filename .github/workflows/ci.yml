@@ -65,10 +65,7 @@ jobs:
       - name: Verify
         run: pnpm verify
 
-      # 빈 DB 에 마이그레이션을 처음부터 적용
-      - name: Migrate
-        run: pnpm exec prisma migrate deploy
-
-      # DB 통합 테스트 + 빌드한 서버를 띄워 /health 확인
+      # 테스트 전용 스키마에 마이그레이션을 처음부터 적용하고,
+      # DB 통합 테스트 + 빌드한 서버·워커를 띄워 확인
       - name: Smoke
         run: pnpm smoke
