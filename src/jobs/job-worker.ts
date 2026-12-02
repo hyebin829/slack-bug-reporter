@@ -104,18 +104,16 @@ export class JobWorker implements OnApplicationBootstrap, OnModuleDestroy {
     const message = (
       error instanceof Error ? error.message : String(error)
     ).slice(0, MAX_ERROR_LENGTH);
-    const retryAt =
-      job.attempts < job.maxAttempts
-        ? new Date(Date.now() + retryDelayMs(job.attempts))
-        : null;
-    if (!(await this.jobs.fail(job.id, this.workerId, message, retryAt))) {
+    const delayMs =
+      job.attempts < job.maxAttempts ? retryDelayMs(job.attempts) : null;
+    if (!(await this.jobs.fail(job.id, this.workerId, message, delayMs))) {
       return this.lost(job);
     }
     this.logger.warn(
       `job ${job.id} attempt ${job.attempts}/${job.maxAttempts} failed: ${message}` +
-        (retryAt ? ` (retry at ${retryAt.toISOString()})` : ' (giving up)'),
+        (delayMs !== null ? ` (retry in ${delayMs / 1000}s)` : ' (giving up)'),
     );
-    return retryAt ? 'retry' : 'failed';
+    return delayMs !== null ? 'retry' : 'failed';
   }
 
   // 처리가 STALE_AFTER_MS보다 오래 걸려 다른 워커가 작업을 회수한 경우.

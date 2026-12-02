@@ -12,7 +12,11 @@ import { JobsRepository } from './jobs.repository';
 class FakeJobsRepository extends JobsRepository {
   readonly queue: ClaimedJob[] = [];
   readonly completed: bigint[] = [];
-  readonly failed: { id: bigint; error: string; retryAt: Date | null }[] = [];
+  readonly failed: {
+    id: bigint;
+    error: string;
+    retryDelayMs: number | null;
+  }[] = [];
   // true면 다른 워커가 잠금을 가져간 상황을 흉내 낸다. (완료·실패 기록이 거부됨)
   ownershipLost = false;
 
@@ -30,10 +34,10 @@ class FakeJobsRepository extends JobsRepository {
     id: bigint,
     _workerId: string,
     error: string,
-    retryAt: Date | null,
+    retryDelayMs: number | null,
   ): Promise<boolean> {
     if (this.ownershipLost) return Promise.resolve(false);
-    this.failed.push({ id, error, retryAt });
+    this.failed.push({ id, error, retryDelayMs });
     return Promise.resolve(true);
   }
 }
@@ -116,17 +120,14 @@ describe('JobWorker', () => {
   it('schedules a retry with backoff when sending fails', async () => {
     slack.failWith = new Error('ratelimited');
     jobs.queue.push(ackJob({ attempts: 2 }));
-    const before = Date.now();
 
     await expect(worker.runOnce()).resolves.toBe('retry');
 
     expect(jobs.completed).toEqual([]);
-    const [failure] = jobs.failed;
-    expect(failure.error).toBe('ratelimited');
     // 2번째 시도 실패 → 20초 뒤 재시도
-    const delay = failure.retryAt!.getTime() - before;
-    expect(delay).toBeGreaterThanOrEqual(20_000);
-    expect(delay).toBeLessThan(21_000);
+    expect(jobs.failed).toEqual([
+      { id: 10n, error: 'ratelimited', retryDelayMs: 20_000 },
+    ]);
   });
 
   it('gives up after the last attempt fails', async () => {
@@ -136,7 +137,7 @@ describe('JobWorker', () => {
     await expect(worker.runOnce()).resolves.toBe('failed');
 
     expect(jobs.failed).toEqual([
-      { id: 10n, error: 'channel_not_found', retryAt: null },
+      { id: 10n, error: 'channel_not_found', retryDelayMs: null },
     ]);
   });
 
@@ -146,7 +147,7 @@ describe('JobWorker', () => {
     await expect(worker.runOnce()).resolves.toBe('failed');
 
     expect(slack.sent).toEqual([]);
-    expect(jobs.failed[0].retryAt).toBeNull();
+    expect(jobs.failed[0].retryDelayMs).toBeNull();
   });
 
   it('retries when the report row is missing', async () => {

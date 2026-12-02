@@ -13,11 +13,12 @@ export abstract class JobsRepository {
   // 성공 처리. 이 워커가 아직 잠금을 갖고 있을 때만 바뀐다. 바뀌었으면 true.
   abstract complete(id: bigint, workerId: string): Promise<boolean>;
 
-  // 실패 처리. retryAt이 있으면 그때 다시 실행하고, null이면 최종 실패로 둔다.
+  // 실패 처리. retryDelayMs가 있으면 DB 시계 기준 그만큼 뒤에 다시 실행하고, null이면 최종 실패로 둔다.
+  // 시각이 아니라 대기 시간을 받는 이유: 실행 가능 여부를 DB 시계로 판단하므로 시각도 DB가 계산해야 한다.
   abstract fail(
     id: bigint,
     workerId: string,
     error: string,
-    retryAt: Date | null,
+    retryDelayMs: number | null,
   ): Promise<boolean>;
 }

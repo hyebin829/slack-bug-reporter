@@ -60,18 +60,22 @@ export class PrismaJobsRepository extends JobsRepository {
     id: bigint,
     workerId: string,
     error: string,
-    retryAt: Date | null,
+    retryDelayMs: number | null,
   ): Promise<boolean> {
-    const { count } = await this.prisma.job.updateMany({
-      where: { id, lockedBy: workerId, status: JobStatus.RUNNING },
-      data: {
-        status: retryAt ? JobStatus.PENDING : JobStatus.FAILED,
-        ...(retryAt && { runAt: retryAt }),
-        lockedAt: null,
-        lockedBy: null,
-        lastError: error,
-      },
-    });
+    // 재시도 시각을 DB 시계(now())로 계산해야 해서 SQL로 쓴다.
+    const count = await this.prisma.$executeRaw`
+      UPDATE jobs
+      SET status = CASE WHEN ${retryDelayMs}::int IS NULL
+                        THEN 'FAILED'::job_status ELSE 'PENDING'::job_status END,
+          run_at = CASE WHEN ${retryDelayMs}::int IS NULL
+                        THEN run_at
+                        ELSE now() + ${retryDelayMs}::int * interval '1 millisecond' END,
+          locked_at = NULL,
+          locked_by = NULL,
+          last_error = ${error},
+          updated_at = now()
+      WHERE id = ${id} AND locked_by = ${workerId} AND status = 'RUNNING'
+    `;
     return count === 1;
   }
 }
