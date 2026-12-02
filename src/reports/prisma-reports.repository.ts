@@ -1,8 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { JobType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NewReport } from './report-intake';
-import { CreateResult, ReportsRepository } from './reports.repository';
+import {
+  CreateResult,
+  ReportLocation,
+  ReportsRepository,
+} from './reports.repository';
 
 @Injectable()
 export class PrismaReportsRepository extends ReportsRepository {
@@ -12,8 +16,10 @@ export class PrismaReportsRepository extends ReportsRepository {
 
   async createIfAbsent(report: NewReport): Promise<CreateResult> {
     try {
+      // 중첩 create는 Prisma가 한 트랜잭션으로 실행한다.
+      // 제보만 저장되고 작업이 없는 상태(답장이 영영 안 가는 제보)가 생기지 않는다.
       const row = await this.prisma.report.create({
-        data: report,
+        data: { ...report, jobs: { create: { type: JobType.SEND_ACK } } },
         select: { id: true },
       });
       return { id: row.id, created: true };
@@ -36,5 +42,12 @@ export class PrismaReportsRepository extends ReportsRepository {
       }
       throw error;
     }
+  }
+
+  findLocation(id: bigint): Promise<ReportLocation | null> {
+    return this.prisma.report.findUnique({
+      where: { id },
+      select: { id: true, slackChannelId: true, slackMessageTs: true },
+    });
   }
 }

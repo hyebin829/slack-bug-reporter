@@ -7,12 +7,9 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { App, LogLevel } from '@slack/bolt';
 import { ReportsService } from '../reports/reports.service';
+import { hasToken } from './slack-tokens';
 
-function hasToken(value: string | undefined, prefix: string): value is string {
-  return value !== undefined && value.startsWith(prefix) && value !== prefix;
-}
-
-// 슬랙 Socket Mode 연결. 메시지 이벤트를 받아 ReportsService에 넘기고, 답장은 스레드에 쓴다.
+// 슬랙 Socket Mode 연결. 메시지 이벤트를 받아 ReportsService에 넘긴다.
 @Injectable()
 export class SlackService
   implements OnApplicationBootstrap, OnApplicationShutdown
@@ -42,18 +39,10 @@ export class SlackService
       logLevel: LogLevel.WARN,
     });
 
-    app.message(async ({ message, client }) => {
+    // 저장과 작업 등록만 한다. 답장은 워커(src/worker.ts)가 보낸다.
+    app.message(async ({ message }) => {
       try {
-        const result = await this.reports.handleMessage(
-          message,
-          async (channel, threadTs, text) => {
-            await client.chat.postMessage({
-              channel,
-              thread_ts: threadTs,
-              text,
-            });
-          },
-        );
+        const result = await this.reports.handleMessage(message);
         // 제보 본문은 로그에 남기지 않는다.
         this.logger.log(`message ${message.ts}: ${result}`);
       } catch (error) {

@@ -2,35 +2,20 @@ import { Injectable } from '@nestjs/common';
 import { IncomingSlackMessage, toNewReport } from './report-intake';
 import { ReportsRepository } from './reports.repository';
 
-export type ReplyInThread = (
-  channel: string,
-  threadTs: string,
-  text: string,
-) => Promise<void>;
-
 export type HandleResult = 'ignored' | 'duplicate' | 'created';
 
+// 슬랙 메시지를 받는 쪽. 저장과 작업 등록만 하고 바로 끝난다.
+// 답장 같은 외부 호출은 워커가 큐에서 꺼내 처리한다. (src/jobs)
 @Injectable()
 export class ReportsService {
   constructor(private readonly repository: ReportsRepository) {}
 
-  async handleMessage(
-    message: IncomingSlackMessage,
-    reply: ReplyInThread,
-  ): Promise<HandleResult> {
+  async handleMessage(message: IncomingSlackMessage): Promise<HandleResult> {
     const report = toNewReport(message);
     if (!report) return 'ignored';
 
-    const { id, created } = await this.repository.createIfAbsent(report);
-    // 이미 저장된 메시지면 답장도 이미 보냈으므로 다시 보내지 않는다.
-    if (!created) return 'duplicate';
-
-    // 알려진 한계: 저장 후 답장이 실패하면 답장 없이 남는다. 2단계(작업 큐)에서 재시도로 해결한다.
-    await reply(
-      report.slackChannelId,
-      report.slackMessageTs,
-      `접수됐습니다. (제보 #${id})`,
-    );
-    return 'created';
+    const { created } = await this.repository.createIfAbsent(report);
+    // 이미 저장된 메시지면 작업도 이미 등록되어 있다.
+    return created ? 'created' : 'duplicate';
   }
 }

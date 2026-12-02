@@ -10,6 +10,9 @@ coverage/
 .env.*
 !.env.example
 
+# superpowers 설계·계획 문서 (로컬 작업용, 결과는 docs/adr에 남긴다)
+docs/superpowers/
+
 # logs
 *.log
 npm-debug.log*
