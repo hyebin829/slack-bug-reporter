@@ -23,3 +23,7 @@ pnpm-debug.log*
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# 게임 프로필: 공개 예시만 커밋한다. 실제 게임 프로필은 로컬에만 둔다. (ADR 0003)
+profiles/*
+!profiles/example.json
