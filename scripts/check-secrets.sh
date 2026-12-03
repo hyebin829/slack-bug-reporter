@@ -23,6 +23,14 @@ if [ -n "$env_files" ]; then
   fail=1
 fi
 
+# 1-1) 공개 예시가 아닌 게임 프로필 (실제 게임 정보가 공개 레포에 들어가지 않도록)
+profile_files="$(printf '%s\n' "$files" | grep -E '^profiles/' | grep -vE '^profiles/example\.json$' || true)"
+if [ -n "$profile_files" ]; then
+  echo "✘ 공개 예시가 아닌 게임 프로필은 커밋할 수 없습니다:" >&2
+  printf '  %s\n' $profile_files >&2
+  fail=1
+fi
+
 # 2) 토큰처럼 보이는 문자열 (Slack, GitHub, Anthropic, 개인 키)
 pattern='xox[abpr]-[0-9A-Za-z-]{10,}|xapp-[0-9]-[0-9A-Za-z-]{10,}|gh[pousr]_[0-9A-Za-z]{30,}|github_pat_[0-9A-Za-z_]{30,}|sk-ant-[0-9A-Za-z_-]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY-----'
 

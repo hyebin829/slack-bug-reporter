@@ -10,15 +10,21 @@ datasource db {
 // 슬랙으로 들어온 버그 제보 한 건.
 // 슬랙은 이벤트를 재전송할 수 있으므로 (채널, 메시지 ts) 조합으로 중복 저장을 막는다.
 model Report {
-  id             BigInt       @id @default(autoincrement())
-  slackChannelId String       @map("slack_channel_id")
-  slackMessageTs String       @map("slack_message_ts")
-  slackUserId    String       @map("slack_user_id")
-  text           String
-  status         ReportStatus @default(RECEIVED)
-  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt      DateTime     @updatedAt @map("updated_at") @db.Timestamptz
-  jobs           Job[]
+  id              BigInt           @id @default(autoincrement())
+  slackChannelId  String           @map("slack_channel_id")
+  slackMessageTs  String           @map("slack_message_ts")
+  slackUserId     String           @map("slack_user_id")
+  text            String
+  status          ReportStatus     @default(RECEIVED)
+  // 최근 건수 세기(countRecentDraftable)가 DB 시계와 비교하므로 DB가 채운다.
+  createdAt       DateTime         @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  jobs            Job[]
+  // 초안(LLM)을 만들지 않은 이유. null이면 DRAFT_ISSUE 작업이 등록된다.
+  draftSkipReason DraftSkipReason? @map("draft_skip_reason")
+  // 슬랙 첨부 파일 메타데이터 [{ id, name, mimetype, size, urlPrivate }]
+  attachments     Json             @default("[]")
+  draft           IssueDraft?
 
   @@unique([slackChannelId, slackMessageTs])
   @@map("reports")
@@ -26,6 +32,7 @@ model Report {
 
 enum ReportStatus {
   RECEIVED
+
   @@map("report_status")
 }
 
@@ -56,6 +63,9 @@ model Job {
 
 enum JobType {
   SEND_ACK
+  DRAFT_ISSUE
+  POST_DRAFT
+
   @@map("job_type")
 }
 
@@ -64,5 +74,41 @@ enum JobStatus {
   RUNNING
   DONE
   FAILED
+
   @@map("job_status")
+}
+
+enum DraftSkipReason {
+  TOO_LONG
+  RATE_LIMITED
+  NO_TEXT
+
+  @@map("draft_skip_reason")
+}
+
+// LLM이 만든 이슈 초안. 제보당 하나.
+// content는 JSON 하나로 둔다. 평가하며 항목이 바뀌어도 마이그레이션하지 않도록. 형식 검사는 zod로 한다.
+model IssueDraft {
+  id            BigInt      @id @default(autoincrement())
+  reportId      BigInt      @unique @map("report_id")
+  report        Report      @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  status        DraftStatus
+  content       Json?
+  // 영구 실패 사유 (status = FAILED)
+  error         String?
+  // 응답에 찍힌 실제 모델. fallback이 일어나면 요청한 모델과 다르다.
+  model         String?
+  promptVersion String      @map("prompt_version")
+  inputTokens   Int?        @map("input_tokens")
+  outputTokens  Int?        @map("output_tokens")
+  createdAt     DateTime    @default(dbgenerated("now()")) @map("created_at") @db.Timestamptz
+
+  @@map("issue_drafts")
+}
+
+enum DraftStatus {
+  READY
+  FAILED
+
+  @@map("draft_status")
 }

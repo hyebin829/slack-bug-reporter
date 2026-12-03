@@ -56,6 +56,10 @@ export class SlackService
     await app.start();
     this.app = app;
     this.logger.log('Slack connected (Socket Mode)');
+    // 워커도 ReportsModule을 쓰지만 메시지는 받지 않으므로, 경고는 여기서만 한다.
+    if (this.reports.acceptsAllChannels()) {
+      this.logger.warn('SLACK_CHANNEL_IDS is not set. Accepting all channels.');
+    }
   }
 
   async onApplicationShutdown(): Promise<void> {

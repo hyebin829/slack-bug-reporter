@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { JobType, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { NewReport } from './report-intake';
 import {
   CreateResult,
+  ReportForDraft,
   ReportLocation,
+  ReportToSave,
   ReportsRepository,
 } from './reports.repository';
 
@@ -14,12 +15,26 @@ export class PrismaReportsRepository extends ReportsRepository {
     super();
   }
 
-  async createIfAbsent(report: NewReport): Promise<CreateResult> {
+  async createIfAbsent(report: ReportToSave): Promise<CreateResult> {
+    const jobs: Prisma.JobCreateWithoutReportInput[] = [
+      { type: JobType.SEND_ACK },
+    ];
+    if (report.draftSkipReason === null) {
+      jobs.push({ type: JobType.DRAFT_ISSUE });
+    }
+
     try {
       // 중첩 create는 Prisma가 한 트랜잭션으로 실행한다.
-      // 제보만 저장되고 작업이 없는 상태(답장이 영영 안 가는 제보)가 생기지 않는다.
       const row = await this.prisma.report.create({
-        data: { ...report, jobs: { create: { type: JobType.SEND_ACK } } },
+        data: {
+          slackChannelId: report.slackChannelId,
+          slackMessageTs: report.slackMessageTs,
+          slackUserId: report.slackUserId,
+          text: report.text,
+          attachments: report.attachments as unknown as Prisma.InputJsonValue,
+          draftSkipReason: report.draftSkipReason,
+          jobs: { create: jobs },
+        },
         select: { id: true },
       });
       return { id: row.id, created: true };
@@ -44,10 +59,37 @@ export class PrismaReportsRepository extends ReportsRepository {
     }
   }
 
+  async countRecentDraftable(
+    slackUserId: string,
+    windowMs: number,
+  ): Promise<number> {
+    // 시각 비교는 DB 시계로 한다. (created_at도 DB가 채움)
+    const [row] = await this.prisma.$queryRaw<{ count: number }[]>`
+      SELECT count(*)::int AS count
+      FROM reports
+      WHERE slack_user_id = ${slackUserId}
+        AND draft_skip_reason IS NULL
+        AND created_at > now() - ${windowMs}::int * interval '1 millisecond'
+    `;
+    return row?.count ?? 0;
+  }
+
   findLocation(id: bigint): Promise<ReportLocation | null> {
     return this.prisma.report.findUnique({
       where: { id },
-      select: { id: true, slackChannelId: true, slackMessageTs: true },
+      select: {
+        id: true,
+        slackChannelId: true,
+        slackMessageTs: true,
+        draftSkipReason: true,
+      },
+    });
+  }
+
+  findForDraft(id: bigint): Promise<ReportForDraft | null> {
+    return this.prisma.report.findUnique({
+      where: { id },
+      select: { id: true, text: true },
     });
   }
 }

@@ -9,3 +9,5 @@
 |---|---|---|
 | [0001](0001-use-prisma.md) | DB 접근에 Prisma를 쓴다 | 채택 |
 | [0002](0002-postgres-job-queue.md) | 작업 큐를 PostgreSQL 테이블로 만든다 | 채택 |
+| [0003](0003-game-profile.md) | 게임 정보를 프로필 파일로 분리한다 | 채택 |
+| [0004](0004-llm-draft-call.md) | 이슈 초안은 Claude 1회 호출 + 구조화 출력으로 만든다 | 채택 |

@@ -26,6 +26,7 @@
     "check:secrets": "./scripts/check-secrets.sh"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.4",
     "@nestjs/core": "^11.0.1",
@@ -33,7 +34,8 @@
     "@prisma/client": "6",
     "@slack/bolt": "^4",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "zod": "^4.6.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

@@ -61,6 +61,13 @@ export class WebApiSlackNotifier extends SlackNotifier {
   ): Promise<void> {
     // 워커는 isConfigured()가 false면 작업을 가져가지 않으므로 보통은 오지 않는 경로다.
     if (!this.client) throw new Error('SLACK_BOT_TOKEN is not set');
-    await this.client.chat.postMessage({ channel, thread_ts: threadTs, text });
+    // 링크 미리보기를 끈다. 제보·초안에 들어 있는 링크가 펼쳐지지 않게.
+    await this.client.chat.postMessage({
+      channel,
+      thread_ts: threadTs,
+      text,
+      unfurl_links: false,
+      unfurl_media: false,
+    });
   }
 }

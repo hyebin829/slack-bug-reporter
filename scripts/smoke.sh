@@ -17,6 +17,10 @@ if [ -z "${DATABASE_URL:-}" ] && [ -f .env ]; then
 fi
 : "${DATABASE_URL:?DATABASE_URL is not set}"
 
+# smoke는 실제 LLM을 부르지 않는다. .env에 키가 있어도 비운다. (비용 방지)
+# test 스키마에 통합 테스트가 남긴 초안 작업이 있어도 워커가 가져가지 않는다.
+export ANTHROPIC_API_KEY=
+
 # 접속 주소의 schema 값만 test로 바꾼다. (주소는 출력하지 않는다)
 DATABASE_URL="$(node -e '
   const url = new URL(process.env.DATABASE_URL);
@@ -84,6 +88,10 @@ for _ in $(seq 1 20); do
   sleep 1
 done
 $ok || fail "worker did not start" "$WORKER_LOG"
+
+# 키가 없으면 초안 작업을 가져가지 않고 경고만 남겨야 한다.
+grep -q 'Not configured, jobs will stay pending: .*DRAFT_ISSUE' "$WORKER_LOG" ||
+  fail "worker should report DRAFT_ISSUE as not configured" "$WORKER_LOG"
 
 kill -TERM "$WORKER_PID"
 for _ in $(seq 1 10); do
