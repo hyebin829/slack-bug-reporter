@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { JobStatus } from '@prisma/client';
+import { JobStatus, JobType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClaimedJob } from './job';
 import { JobsRepository } from './jobs.repository';
@@ -13,6 +13,7 @@ export class PrismaJobsRepository extends JobsRepository {
   async claimNext(
     workerId: string,
     staleAfterMs: number,
+    types: JobType[],
   ): Promise<ClaimedJob | null> {
     // Prisma로 표현할 수 없는 쿼리라 SQL로 쓴다. (ADR 0001, 0002)
     // FOR UPDATE SKIP LOCKED: 다른 워커가 이미 잠근 행은 기다리지 않고 건너뛴다.
@@ -26,9 +27,10 @@ export class PrismaJobsRepository extends JobsRepository {
           updated_at = now()
       WHERE id = (
         SELECT id FROM jobs
-        WHERE (status = 'PENDING' AND run_at <= now())
-           OR (status = 'RUNNING'
-               AND locked_at < now() - ${staleAfterMs}::int * interval '1 millisecond')
+        WHERE type::text = ANY(${types}::text[])
+          AND ((status = 'PENDING' AND run_at <= now())
+            OR (status = 'RUNNING'
+                AND locked_at < now() - ${staleAfterMs}::int * interval '1 millisecond'))
         ORDER BY run_at, id
         LIMIT 1
         FOR UPDATE SKIP LOCKED
