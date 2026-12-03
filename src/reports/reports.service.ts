@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { draftSkipReason, isAllowedChannel } from './intake-policy';
 import { IncomingSlackMessage, toNewReport } from './report-intake';
 import { ReportsRepository } from './reports.repository';
@@ -17,15 +17,14 @@ export class IntakeOptions {
 // 답장, LLM 호출 같은 외부 호출은 워커가 큐에서 꺼내 처리한다. (src/jobs)
 @Injectable()
 export class ReportsService {
-  private readonly logger = new Logger(ReportsService.name);
-
   constructor(
     private readonly repository: ReportsRepository,
     private readonly options: IntakeOptions,
-  ) {
-    if (options.allowedChannels === null) {
-      this.logger.warn('SLACK_CHANNEL_IDS is not set. Accepting all channels.');
-    }
+  ) {}
+
+  // 채널 제한이 없는지. 메시지를 받는 쪽(SlackService)이 시작할 때 경고하는 데 쓴다.
+  acceptsAllChannels(): boolean {
+    return this.options.allowedChannels === null;
   }
 
   async handleMessage(message: IncomingSlackMessage): Promise<HandleResult> {
