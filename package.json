@@ -22,6 +22,7 @@
     "db:migrate": "prisma migrate dev",
     "postinstall": "prisma generate",
     "smoke": "./scripts/smoke.sh",
+    "eval": "nest build && node dist/evals/main.js",
     "prepare": "git config core.hooksPath .githooks || true",
     "check:secrets": "./scripts/check-secrets.sh"
   },
