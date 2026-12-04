@@ -32,7 +32,8 @@ function setting(config: ConfigService, key: string, fallback: string): string {
       provide: IssueDrafter,
       inject: [ConfigService, GAME_PROFILE],
       useFactory: (config: ConfigService, profile: GameProfile) => {
-        const effort = setting(config, 'ANTHROPIC_EFFORT', 'medium');
+        // 평가에서 medium과 점수가 같고 더 싸고 빨라 low를 기본으로 한다. (ADR 0005)
+        const effort = setting(config, 'ANTHROPIC_EFFORT', 'low');
         if (!(EFFORTS as readonly string[]).includes(effort)) {
           throw new Error(
             `ANTHROPIC_EFFORT must be one of ${EFFORTS.join(', ')}`,
