@@ -21,7 +21,8 @@
 - [x] 2단계: 작업 큐와 워커 ([ADR 0002](docs/adr/0002-postgres-job-queue.md))
 - [ ] 3단계: LLM 이슈 초안, 평가 세트
   - [x] 초안 생성과 슬랙 표시 ([ADR 0004](docs/adr/0004-llm-draft-call.md))
-  - [ ] 평가 세트와 채점
+  - [x] 평가 세트와 코드 채점 ([ADR 0005](docs/adr/0005-eval-set.md))
+  - [ ] LLM 채점관 (제목·요약이 제보에 충실한지)
   - [ ] 사진 판단
 - [ ] 4단계: GitHub 이슈 생성, 상태 알림, 배포
 
@@ -51,6 +52,15 @@ pnpm db:migrate     # 스키마 반영
 pnpm start:dev          # API 서버 (슬랙 메시지 수신)
 pnpm start:worker:dev   # 워커 (다른 터미널에서)
 curl localhost:3000/health
+```
+
+## 초안 평가
+
+예시 게임 기준 문제 30개로 이슈 초안을 채점한다 ([ADR 0005](docs/adr/0005-eval-set.md)). 실제 Claude API를 부르므로 비용이 든다.
+
+```bash
+pnpm eval --effort medium          # 예상 호출 수와 비용만 출력
+pnpm eval --effort medium --yes    # 실행. 결과는 evals/issue-draft/results/
 ```
 
 ## 개발 방식
